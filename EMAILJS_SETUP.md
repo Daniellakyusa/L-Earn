@@ -44,7 +44,7 @@ Click **Sign Up Free** → use your Gmail (infoslearn26@gmail.com)
 ---
 
 ## Step 5 — Paste it into script.js
-Open `script.js`, find this line near the top of `initContactForm`:
+Open `script.js`, find this line just above `initContactForm`:
 
 ```js
 const EMAILJS_PUBLIC_KEY  = 'YOUR_EMAILJS_PUBLIC_KEY';

@@ -1,18 +1,11 @@
 {
-  "name": "server",
+  "name": "l-earn",
   "version": "1.0.0",
-  "description": "",
-  "main": "server.js",
+  "private": true,
+  "description": "L-Earn website",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "dependencies": {
-    "cors": "^2.8.5",
-    "express": "^4.19.2",
-    "resend": "^3.2.0"
+    "setup": "npm --prefix server install",
+    "start": "npm --prefix server start",
+    "sync": "node tools/sync-layout.js"
   }
 }

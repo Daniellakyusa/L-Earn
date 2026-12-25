@@ -3,6 +3,9 @@ const cors    = require('cors');
 const path    = require('path');
 const { Resend } = require('resend');
 
+// Load server/.env when it exists (needs Node 20.12 or later)
+try { process.loadEnvFile(path.join(__dirname, '.env')); } catch { /* no .env file */ }
+
 const app  = express();
 const PORT = process.env.PORT || 5000;
 
@@ -10,16 +13,23 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
-// Serve the whole L-Earn front-end from the parent folder
+// Serve the front-end from the parent folder, but not the code and tooling next to it
+app.use(['/server', '/tools', '/node_modules', '/package.json', '/package-lock.json'],
+  (req, res) => res.sendStatus(404));
 app.use(express.static(path.join(__dirname, '..')));
 
 // ── Resend client ───────────────────────────────────────────
-// Set your Resend API key in a .env file: RESEND_API_KEY=re_xxxx
-const resend = new Resend(process.env.RESEND_API_KEY || '');
+// Set your Resend API key in server/.env: RESEND_API_KEY=re_xxxx
+// Without a key the site still runs, and the contact form offers email and WhatsApp instead.
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 // ── Contact endpoint ────────────────────────────────────────
 app.post('/api/contact', async (req, res) => {
   const { name, email, subject, message } = req.body || {};
+
+  if (!resend) {
+    return res.status(503).json({ success: false, error: 'Email is not configured on this server.' });
+  }
 
   // Basic validation
   if (!name || !email || !message) {
@@ -31,7 +41,8 @@ app.post('/api/contact', async (req, res) => {
   }
 
   try {
-    const data = await resend.emails.send({
+    // Resend reports API errors in the result instead of throwing
+    const { data, error } = await resend.emails.send({
       from: 'onboarding@resend.dev',           // Resend sandbox sender
       to:   ['infoslearn26@gmail.com'],          // Primary inbox
       reply_to: email,                           // So you can reply directly to the sender
@@ -69,6 +80,8 @@ app.post('/api/contact', async (req, res) => {
           </div>
         </div>`,
     });
+
+    if (error) throw new Error(error.message);
 
     console.log('Email sent:', data.id);
     res.status(200).json({ success: true, id: data.id });
